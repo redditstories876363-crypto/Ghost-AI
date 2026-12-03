@@ -8,8 +8,8 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Goal
 
-- Feature 04 complete. Awaiting the next feature spec.
-- `/editor` home plus create / rename / delete project dialogs are wired against mock data, and the sidebar exposes owner-only project actions with a mobile scrim.
+- Feature 05 complete. Awaiting the next feature spec.
+- Prisma data models, the cached client singleton, and the first migration are in place against the hosted PostgreSQL database.
 
 ## Completed
 
@@ -47,6 +47,14 @@ Update this file whenever the current phase, active feature, or implementation s
   - [x] `components/editor/editor-workspace.tsx` keeps the existing navbar/sidebar composition and sidebar open state while wiring sidebar create/rename/delete and the dialog host.
   - [x] Mock data in `lib/mock-projects.ts`, slug helper in `lib/slug.ts`; no API calls or persistence.
   - [x] Verified with `npx tsc --noEmit` and `npm run lint`; browser checks covered create (live slug, Enter submit, loading), rename (prefill, focus, Enter), delete (destructive confirm), shared-tab action hiding, and mobile scrim/tap-outside behaviour.
+- Feature 05 — Prisma (`context/feature-specs/05-prisma.md`):
+  - [x] `prisma/models/project.prisma` adds `Project` (Clerk `ownerId`, `name`, optional `description`, `ProjectStatus` `DRAFT` / `ARCHIVED` defaulting to `DRAFT`, optional `canvasJsonPath`, `createdAt` / `updatedAt`, indexes on `ownerId` and `createdAt`) and `ProjectCollaborator` (cascade-deleting `project` relation, `email`, `createdByEmail`, `createdAt`, unique `projectId` + `email`, indexes on `email` and `projectId` + `createdAt`).
+  - [x] `lib/prisma.ts` exports one cached `PrismaClient`: `prisma+postgres://` URLs use Accelerate via `accelerateUrl`, every other URL uses `@prisma/adapter-pg` with `new PrismaPg({ connectionString })`; the instance is cached on `globalThis` outside production for hot reloads.
+  - [x] Prisma CLI pinned to `7.10.1` to match `@prisma/client` 7.10.1 and `@prisma/adapter-pg` 7.10.1 — the previously installed Prisma 8 RC CLI rejects the Prisma 7 `migrate` / `generate` commands.
+  - [x] `prisma7.config.ts` renamed to the conventional `prisma.config.ts` and loads `.env.local` before `.env`, so the CLI reads the same `DATABASE_URL` as Next.js.
+  - [x] Migration `20261203205247_add_project_models` created and applied to the hosted PostgreSQL database; `prisma migrate status` reports the schema up to date.
+  - [x] `postinstall` runs `prisma generate` because the generated client at `app/generated/prisma` is gitignored.
+  - [x] Verified with `npx prisma validate`, `npx tsc --noEmit`, `npm run lint`, and `npm run build`; a temporary public route returned `{ projectCount: 0 }` from the running production build, proving the generated client, pg adapter, and database connection work inside Next.js. The route and temporary proxy bypass were removed afterwards.
 
 ## In Progress
 
@@ -54,7 +62,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Next Up
 
-- Remaining feature units from `context/feature-specs/` (to be scheduled after Feature 04).
+- Remaining feature units from `context/feature-specs/` (to be scheduled after Feature 05).
 
 ## Open Questions
 
@@ -81,6 +89,11 @@ Update this file whenever the current phase, active feature, or implementation s
 - Project slugs are derived with `lib/slug.ts` (`slugify`); the create dialog previews the slug live and falls back to a muted placeholder while the name is empty.
 - Name validity is defined by the slug, not by `trim()`: create and rename require `name.trim().length > 0 && slug.length > 0`. `canSubmit` is computed once in the dialog controller so the button state, `aria-invalid`, and `submit()` cannot disagree, and no project can be persisted with an empty slug.
 - The mobile sidebar scrim is an `md:hidden`, `aria-hidden` overlay rendered only while the sidebar is open; it sits below the sidebar (`z-30` vs `z-40`) and covers the workspace area under the navbar.
+- Prisma is multi-file: `prisma/schema.prisma` keeps the `prisma-client` generator and the `postgresql` datasource, while domain models live under `prisma/models/`. `prisma.config.ts` points `schema` at the whole `prisma/` directory.
+- `prisma.config.ts` loads `.env.local` first and falls back to `.env`; Next.js already reads `.env.local`, so the CLI and the app share one `DATABASE_URL` without duplicating the secret.
+- The Prisma CLI is pinned to `7.10.1` (same release as `@prisma/client` and `@prisma/adapter-pg`). The Prisma 8 RC CLI on npm `latest` refuses the Prisma 7 `migrate` / `generate` commands and redirects to `@prisma/prisma7`.
+- `lib/prisma.ts` is the only place a `PrismaClient` is constructed. URLs starting with `prisma+postgres://` use `accelerateUrl`; all others use `new PrismaPg({ connectionString })`. The instance is cached on `globalThis` in development and kept module-scoped in production.
+- `ProjectCollaborator.createdByEmail` captures the "creation email" from the spec: the email of the user who added the collaborator, as opposed to the collaborator's own `email`.
 
 ## Session Notes
 
@@ -94,3 +107,6 @@ Update this file whenever the current phase, active feature, or implementation s
 - Feature 03 runs against `@clerk/nextjs` 7.10.13 and `@clerk/ui` 1.47.1. `.env.local` only defines the publishable and secret keys, so the sign-in / sign-up URL env vars resolve through the fallbacks in `lib/auth-routes.ts`; no new env var names were introduced.
 - Auth routing was verified against a production server on port 3100 using a temporary `+clerk_test` user (Clerk test OTP `424242`). The user was deleted through the Clerk Backend API after verification; no test credentials or sessions remain.
 - Feature 04 was verified against the dev server on port 3000 with a temporary `feature04+clerk_test@example.com` Clerk test user (test OTP `424242`); the user was deleted through the Clerk Backend API afterwards.
+- Feature 05 applied migration `20261203205247_add_project_models` to the hosted Prisma Postgres database referenced by `DATABASE_URL` in `.env.local` (`db.prisma.io`, `sslmode=require`). `pg` prints a forward-looking warning that `sslmode=require` will adopt libpq semantics in pg v9; it is a library warning, not a migration failure. Prefer `sslmode=verify-full` when the connection string is rotated.
+- The generated client under `app/generated/prisma` is gitignored, so `package.json` runs `prisma generate` on `postinstall`; run `npx prisma generate` manually after pulling a schema change that has not been installed yet.
+- With the Prisma 7 CLI, `migrate dev` does not regenerate the client; run `npx prisma generate` explicitly. Command sequence used: `npx prisma migrate dev --name add_project_models` then `npx prisma generate`.
