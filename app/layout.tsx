@@ -1,5 +1,10 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+
+import { SIGN_IN_ROUTE, SIGN_UP_ROUTE } from "@/lib/auth-routes";
+import { clerkAppearance } from "@/lib/clerk-appearance";
+
 import "./globals.css";
 
 const geistSans = Geist({
@@ -19,11 +24,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+    <ClerkProvider
+      appearance={clerkAppearance}
+      signInUrl={SIGN_IN_ROUTE}
+      signUpUrl={SIGN_UP_ROUTE}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
-    </html>
+      <html
+        lang="en"
+        className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      >
+        <body className="min-h-full flex flex-col">{children}</body>
+      </html>
+    </ClerkProvider>
   );
 }

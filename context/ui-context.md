@@ -93,10 +93,14 @@ React Flow `<Background>` component. Canvas sits on the base background color.
 
 shadcn/ui on top of Tailwind. No custom design system. Components live in `components/ui/`. Use the `shadcn` CLI to add new components rather than writing them from scratch.
 
+Clerk components are themed through Clerk's `dark` base theme plus appearance variables in `lib/clerk-appearance.ts`. Every Clerk color, font, and radius value maps to an existing CSS variable — no hardcoded colors and no overrides of Clerk internals.
+
 ## Layout Patterns
 
 - Editor workspace: full-viewport layout — floating sidebar overlay on the left, center canvas, slide-over AI sidebar on the right. The `/editor` route uses this shell, with the projects sidebar open by default.
 - Editor chrome: `EditorNavbar` and `ProjectSidebar` are controlled presentational components; the workspace owns the sidebar open state.
+- Auth pages: two-panel layout. Left panel holds a compact logo, tagline, and a short text-only feature list; it is hidden below the `lg` breakpoint. Right panel centers the Clerk form. No gradients, oversized heroes, feature cards, or scroll-heavy layouts.
+- Navbar right section hosts Clerk's default `UserButton` for profile settings and sign-out.
 - Sidebars: floating overlay with dark semi-transparent background and subtle border. The projects sidebar is absolutely positioned inside a `relative` workspace container so it overlays the canvas without shifting content.
 - Modals and dialogs: centered overlay, `rounded-3xl`, dark background with backdrop blur.
 - Dialog pattern: all feature dialogs compose the shared `DialogPattern` shell (`components/dialog-pattern.tsx`) instead of styling shadcn `Dialog` primitives directly. The shell supports a title, optional description, optional body content, and footer actions, and styles itself with the global color tokens.
