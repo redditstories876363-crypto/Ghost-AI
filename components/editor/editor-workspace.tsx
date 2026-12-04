@@ -2,15 +2,58 @@
 
 import { useState, type ReactNode } from "react";
 
+import { AiSidebar } from "@/components/editor/ai-sidebar";
 import { EditorNavbar } from "@/components/editor/editor-navbar";
 import { ProjectDialogs } from "@/components/editor/project-dialogs";
 import { ProjectSidebar } from "@/components/editor/project-sidebar";
-import { useProjectDialogs } from "@/hooks/use-project-dialogs";
+import {
+  ProjectDialogsProvider,
+  useProjectDialogs,
+} from "@/hooks/use-project-dialogs";
+import type { ProjectSummary } from "@/types/project";
 
-export function EditorWorkspace({ children }: { children: ReactNode }) {
+interface ActiveProject {
+  id: string;
+  name: string;
+}
+
+interface EditorWorkspaceProps {
+  ownedProjects: ProjectSummary[];
+  sharedProjects: ProjectSummary[];
+  activeProject?: ActiveProject;
+  children: ReactNode;
+}
+
+export function EditorWorkspace({
+  ownedProjects,
+  sharedProjects,
+  activeProject,
+  children,
+}: EditorWorkspaceProps) {
+  return (
+    <ProjectDialogsProvider
+      ownedProjects={ownedProjects}
+      sharedProjects={sharedProjects}
+    >
+      <WorkspaceChrome activeProject={activeProject}>
+        {children}
+      </WorkspaceChrome>
+    </ProjectDialogsProvider>
+  );
+}
+
+function WorkspaceChrome({
+  activeProject,
+  children,
+}: {
+  activeProject?: ActiveProject;
+  children: ReactNode;
+}) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isAiSidebarOpen, setIsAiSidebarOpen] = useState(false);
   const {
-    projects,
+    ownedProjects,
+    sharedProjects,
     openCreateDialog,
     openRenameDialog,
     openDeleteDialog,
@@ -21,6 +64,13 @@ export function EditorWorkspace({ children }: { children: ReactNode }) {
       <EditorNavbar
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen((open) => !open)}
+        projectName={activeProject?.name}
+        isAiSidebarOpen={isAiSidebarOpen}
+        onToggleAiSidebar={
+          activeProject
+            ? () => setIsAiSidebarOpen((open) => !open)
+            : undefined
+        }
       />
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -29,11 +79,20 @@ export function EditorWorkspace({ children }: { children: ReactNode }) {
         <ProjectSidebar
           isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
-          projects={projects}
+          ownedProjects={ownedProjects}
+          sharedProjects={sharedProjects}
+          activeProjectId={activeProject?.id}
           onNewProject={openCreateDialog}
           onRenameProject={openRenameDialog}
           onDeleteProject={openDeleteDialog}
         />
+
+        {activeProject ? (
+          <AiSidebar
+            isOpen={isAiSidebarOpen}
+            onClose={() => setIsAiSidebarOpen(false)}
+          />
+        ) : null}
 
         <ProjectDialogs />
       </div>

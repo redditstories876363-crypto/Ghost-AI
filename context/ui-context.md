@@ -98,7 +98,7 @@ Clerk components are themed through Clerk's `dark` base theme plus appearance va
 ## Layout Patterns
 
 - Editor workspace: full-viewport layout — floating sidebar overlay on the left, center canvas, slide-over AI sidebar on the right. The `/editor` route uses this shell, with the projects sidebar open by default.
-- Editor chrome: `EditorNavbar` and `ProjectSidebar` are controlled presentational components; the workspace owns the sidebar open state.
+- Editor chrome: `EditorNavbar`, `ProjectSidebar`, and `AiSidebar` are controlled presentational components; the workspace owns the open state for both sidebars.
 - Auth pages: two-panel layout. Left panel holds a compact logo, tagline, and a short text-only feature list; it is hidden below the `lg` breakpoint. Right panel centers the Clerk form. No gradients, oversized heroes, feature cards, or scroll-heavy layouts.
 - Navbar right section hosts Clerk's default `UserButton` for profile settings and sign-out.
 - Sidebars: floating overlay with dark semi-transparent background and subtle border. The projects sidebar is absolutely positioned inside a `relative` workspace container so it overlays the canvas without shifting content.

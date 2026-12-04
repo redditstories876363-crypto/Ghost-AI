@@ -1,0 +1,159 @@
+import type { Project } from "@/app/generated/prisma/client";
+import { Prisma } from "@/app/generated/prisma/client";
+
+import { prisma } from "@/lib/prisma";
+
+export interface ProjectMutationFailure {
+  ok: false;
+  reason: "not_found" | "forbidden";
+}
+
+export type ProjectMutationResult =
+  | { ok: true; project: Project }
+  | ProjectMutationFailure;
+
+export type CreateProjectResult =
+  | { ok: true; project: Project }
+  | { ok: false; reason: "conflict" };
+
+export function listOwnedProjects(ownerId: string): Promise<Project[]> {
+  return prisma.project.findMany({
+    where: { ownerId },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export function listSharedProjects(
+  ownerId: string,
+  emails: string[]
+): Promise<Project[]> {
+  if (emails.length === 0) {
+    return Promise.resolve([]);
+  }
+
+  return prisma.project.findMany({
+    where: {
+      ownerId: { not: ownerId },
+      collaborators: {
+        some: { email: { in: emails, mode: "insensitive" } },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export function findAccessibleProject(
+  projectId: string,
+  ownerId: string,
+  emails: string[]
+): Promise<Project | null> {
+  const accessFilters: Prisma.ProjectWhereInput[] = [{ ownerId }];
+
+  if (emails.length > 0) {
+    accessFilters.push({
+      collaborators: {
+        some: { email: { in: emails, mode: "insensitive" } },
+      },
+    });
+  }
+
+  return prisma.project.findFirst({
+    where: { id: projectId, OR: accessFilters },
+  });
+}
+
+export async function createOwnedProject(
+  ownerId: string,
+  name: string,
+  id?: string
+): Promise<CreateProjectResult> {
+  try {
+    const project = await prisma.project.create({
+      data: { id, ownerId, name },
+    });
+
+    return { ok: true, project };
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return { ok: false, reason: "conflict" };
+    }
+
+    throw error;
+  }
+}
+
+export async function renameOwnedProject(
+  projectId: string,
+  ownerId: string,
+  name: string
+): Promise<ProjectMutationResult> {
+  const failure = await findOwnershipFailure(projectId, ownerId);
+
+  if (failure) {
+    return failure;
+  }
+
+  try {
+    const project = await prisma.project.update({
+      where: { id: projectId },
+      data: { name },
+    });
+
+    return { ok: true, project };
+  } catch (error) {
+    return toMutationFailure(error);
+  }
+}
+
+export async function deleteOwnedProject(
+  projectId: string,
+  ownerId: string
+): Promise<ProjectMutationResult> {
+  const failure = await findOwnershipFailure(projectId, ownerId);
+
+  if (failure) {
+    return failure;
+  }
+
+  try {
+    const project = await prisma.project.delete({ where: { id: projectId } });
+
+    return { ok: true, project };
+  } catch (error) {
+    return toMutationFailure(error);
+  }
+}
+
+async function findOwnershipFailure(
+  projectId: string,
+  ownerId: string
+): Promise<ProjectMutationFailure | null> {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { ownerId: true },
+  });
+
+  if (!project) {
+    return { ok: false, reason: "not_found" };
+  }
+
+  if (project.ownerId !== ownerId) {
+    return { ok: false, reason: "forbidden" };
+  }
+
+  return null;
+}
+
+function toMutationFailure(error: unknown): ProjectMutationFailure {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2025"
+  ) {
+    return { ok: false, reason: "not_found" };
+  }
+
+  throw error;
+}

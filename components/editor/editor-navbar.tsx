@@ -1,18 +1,30 @@
 "use client";
 
 import { UserButton } from "@clerk/nextjs";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import {
+  PanelLeftClose,
+  PanelLeftOpen,
+  Share2,
+  Sparkles,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface EditorNavbarProps {
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
+  projectName?: string;
+  isAiSidebarOpen?: boolean;
+  onToggleAiSidebar?: () => void;
 }
 
 export function EditorNavbar({
   isSidebarOpen,
   onToggleSidebar,
+  projectName,
+  isAiSidebarOpen = false,
+  onToggleAiSidebar,
 }: EditorNavbarProps) {
   return (
     <header className="relative z-50 grid h-14 shrink-0 grid-cols-3 items-center border-b border-surface-border bg-surface px-3 text-copy-secondary">
@@ -36,9 +48,48 @@ export function EditorNavbar({
         </Button>
       </div>
 
-      <div className="flex items-center justify-center" />
+      <div className="flex min-w-0 items-center justify-center px-2">
+        {projectName ? (
+          <p
+            className="max-w-full truncate font-heading text-sm font-medium text-copy-primary"
+            title={projectName}
+          >
+            {projectName}
+          </p>
+        ) : null}
+      </div>
 
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-1">
+        {projectName ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled
+            aria-label="Share project"
+          >
+            <Share2 aria-hidden="true" />
+            <span className="hidden sm:inline">Share</span>
+          </Button>
+        ) : null}
+
+        {onToggleAiSidebar ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={onToggleAiSidebar}
+            aria-label={
+              isAiSidebarOpen ? "Close AI sidebar" : "Open AI sidebar"
+            }
+            aria-expanded={isAiSidebarOpen}
+            aria-controls="ai-sidebar"
+            className={cn(isAiSidebarOpen && "text-ai-text")}
+          >
+            <Sparkles className="size-5" />
+          </Button>
+        ) : null}
+
         <UserButton />
       </div>
     </header>

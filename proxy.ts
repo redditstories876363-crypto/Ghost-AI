@@ -1,10 +1,25 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 
+import { apiError } from "@/lib/api-response";
 import { isPublicRoute, SIGN_IN_ROUTE, SIGN_UP_ROUTE } from "@/lib/auth-routes";
+
+const API_ROUTE_PREFIX = "/api/";
 
 export default clerkMiddleware(
   async (auth, req) => {
-    if (isPublicRoute(req.nextUrl.pathname)) {
+    const { pathname } = req.nextUrl;
+
+    if (isPublicRoute(pathname)) {
+      return;
+    }
+
+    if (pathname.startsWith(API_ROUTE_PREFIX)) {
+      const { userId } = await auth();
+
+      if (!userId) {
+        return apiError(401, "Unauthorized.");
+      }
+
       return;
     }
 
