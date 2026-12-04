@@ -16,8 +16,10 @@ export function ProjectDialogs() {
     dialog,
     name,
     slug,
+    roomId,
     canSubmit,
     isPending,
+    error,
     setName,
     setDialogOpen,
     submit,
@@ -87,12 +89,12 @@ export function ProjectDialogs() {
               isSlugInvalid ? "border-state-error/40" : "border-surface-border"
             )}
           >
-            <p className="text-xs font-medium text-copy-muted">Slug</p>
+            <p className="text-xs font-medium text-copy-muted">Room ID</p>
             <p className="truncate font-mono text-sm">
-              {slug ? (
-                <span className="text-brand">{slug}</span>
+              {roomId ? (
+                <span className="text-brand">{roomId}</span>
               ) : (
-                <span className="text-copy-faint">your-project-slug</span>
+                <span className="text-copy-faint">your-project-room</span>
               )}
             </p>
             {isSlugInvalid ? (
@@ -101,6 +103,12 @@ export function ProjectDialogs() {
               </p>
             ) : null}
           </div>
+
+          {error ? (
+            <p role="alert" className="text-xs text-state-error">
+              {error}
+            </p>
+          ) : null}
         </form>
       </DialogPattern>
 
@@ -155,6 +163,11 @@ export function ProjectDialogs() {
                 Include at least one letter or number.
               </p>
             ) : null}
+            {error ? (
+              <p role="alert" className="text-xs text-state-error">
+                {error}
+              </p>
+            ) : null}
           </div>
         </form>
       </DialogPattern>
@@ -188,7 +201,13 @@ export function ProjectDialogs() {
             </Button>
           </>
         }
-      />
+      >
+        {error ? (
+          <p role="alert" className="text-xs text-state-error">
+            {error}
+          </p>
+        ) : null}
+      </DialogPattern>
     </>
   );
 }

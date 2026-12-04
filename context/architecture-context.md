@@ -32,7 +32,9 @@
 ## Auth and Collaboration Model
 
 - Every project has a single owner (Clerk user ID).
+- A project's database ID doubles as its Liveblocks room ID. Room IDs are built once at creation from the slugified project name plus a short random suffix and are never changed by renames.
 - Projects can include additional collaborators.
+- Shared project visibility is resolved by matching the viewer's Clerk email addresses against `ProjectCollaborator.email`.
 - Only authenticated users can access protected routes.
 - Only the owner or a collaborator can mutate project resources.
 - Liveblocks room tokens are issued only after verifying project membership.

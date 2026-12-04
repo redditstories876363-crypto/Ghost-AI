@@ -2,6 +2,7 @@
 
 import { FolderOpen, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,16 +11,18 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import type { Project } from "@/lib/mock-projects";
 import { cn } from "@/lib/utils";
+import type { ProjectSummary } from "@/types/project";
 
 interface ProjectSidebarProps {
   isOpen: boolean;
   onClose: () => void;
-  projects: Project[];
+  ownedProjects: ProjectSummary[];
+  sharedProjects: ProjectSummary[];
+  activeProjectId?: string | null;
   onNewProject?: () => void;
-  onRenameProject?: (project: Project) => void;
-  onDeleteProject?: (project: Project) => void;
+  onRenameProject?: (project: ProjectSummary) => void;
+  onDeleteProject?: (project: ProjectSummary) => void;
 }
 
 interface EmptyProjectsProps {
@@ -43,29 +46,51 @@ function EmptyProjects({ icon: Icon, title, description }: EmptyProjectsProps) {
 }
 
 interface ProjectItemProps {
-  project: Project;
-  onRenameProject?: (project: Project) => void;
-  onDeleteProject?: (project: Project) => void;
+  project: ProjectSummary;
+  isActive?: boolean;
+  onRenameProject?: (project: ProjectSummary) => void;
+  onDeleteProject?: (project: ProjectSummary) => void;
 }
 
 function ProjectItem({
   project,
+  isActive = false,
   onRenameProject,
   onDeleteProject,
 }: ProjectItemProps) {
-  const canManage =
-    project.role === "owner" && Boolean(onRenameProject || onDeleteProject);
+  const canManage = Boolean(onRenameProject || onDeleteProject);
 
   return (
-    <li className="flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-subtle/60">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-copy-secondary">
+    <li
+      className={cn(
+        "flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors",
+        isActive ? "bg-accent-dim" : "hover:bg-subtle/60"
+      )}
+    >
+      <Link
+        href={`/editor/${project.id}`}
+        aria-current={isActive ? "page" : undefined}
+        className="min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <p
+          className={cn(
+            "truncate text-sm font-medium transition-colors",
+            isActive
+              ? "text-copy-primary"
+              : "text-copy-secondary hover:text-copy-primary"
+          )}
+        >
           {project.name}
         </p>
-        <p className="truncate font-mono text-xs text-copy-faint">
-          {project.slug}
+        <p
+          className={cn(
+            "truncate font-mono text-xs",
+            isActive ? "text-brand" : "text-copy-faint"
+          )}
+        >
+          {project.id}
         </p>
-      </div>
+      </Link>
 
       {canManage ? (
         <div className="flex shrink-0 items-center">
@@ -102,16 +127,13 @@ function ProjectItem({
 export function ProjectSidebar({
   isOpen,
   onClose,
-  projects,
+  ownedProjects,
+  sharedProjects,
+  activeProjectId,
   onNewProject,
   onRenameProject,
   onDeleteProject,
 }: ProjectSidebarProps) {
-  const ownedProjects = projects.filter((project) => project.role === "owner");
-  const sharedProjects = projects.filter(
-    (project) => project.role === "collaborator"
-  );
-
   return (
     <>
       {isOpen ? (
@@ -164,6 +186,7 @@ export function ProjectSidebar({
                   <ProjectItem
                     key={project.id}
                     project={project}
+                    isActive={project.id === activeProjectId}
                     onRenameProject={onRenameProject}
                     onDeleteProject={onDeleteProject}
                   />
@@ -188,8 +211,7 @@ export function ProjectSidebar({
                   <ProjectItem
                     key={project.id}
                     project={project}
-                    onRenameProject={onRenameProject}
-                    onDeleteProject={onDeleteProject}
+                    isActive={project.id === activeProjectId}
                   />
                 ))}
               </ul>
