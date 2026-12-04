@@ -13,12 +13,12 @@ export default async function ProjectWorkspacePage({
 }: PageProps<"/editor/[roomId]">) {
   const { roomId } = await params;
 
-  const [project, { ownedProjects, sharedProjects }] = await Promise.all([
+  const [access, { ownedProjects, sharedProjects }] = await Promise.all([
     getProjectAccess(roomId),
     getEditorProjects(),
   ]);
 
-  if (!project) {
+  if (!access) {
     return <AccessDenied />;
   }
 
@@ -26,7 +26,11 @@ export default async function ProjectWorkspacePage({
     <EditorWorkspace
       ownedProjects={ownedProjects}
       sharedProjects={sharedProjects}
-      activeProject={{ id: project.id, name: project.name }}
+      activeProject={{
+        id: access.project.id,
+        name: access.project.name,
+        viewerRole: access.role,
+      }}
     >
       <WorkspaceCanvas />
     </EditorWorkspace>

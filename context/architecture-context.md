@@ -34,6 +34,8 @@
 - Every project has a single owner (Clerk user ID).
 - A project's database ID doubles as its Liveblocks room ID. Room IDs are built once at creation from the slugified project name plus a short random suffix and are never changed by renames.
 - Projects can include additional collaborators.
+- Collaborator records store only an email address. Display names and avatars are resolved per request through the Clerk Backend API and fall back to the email; there is no local user table.
+- Any project member can list collaborators. Inviting and removing collaborators are owner-only operations.
 - Shared project visibility is resolved by matching the viewer's Clerk email addresses against `ProjectCollaborator.email`.
 - Only authenticated users can access protected routes.
 - Only the owner or a collaborator can mutate project resources.

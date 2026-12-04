@@ -15,6 +15,7 @@ interface EditorNavbarProps {
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
   projectName?: string;
+  onOpenShare?: () => void;
   isAiSidebarOpen?: boolean;
   onToggleAiSidebar?: () => void;
 }
@@ -23,6 +24,7 @@ export function EditorNavbar({
   isSidebarOpen,
   onToggleSidebar,
   projectName,
+  onOpenShare,
   isAiSidebarOpen = false,
   onToggleAiSidebar,
 }: EditorNavbarProps) {
@@ -65,7 +67,8 @@ export function EditorNavbar({
             type="button"
             variant="outline"
             size="sm"
-            disabled
+            onClick={onOpenShare}
+            disabled={!onOpenShare}
             aria-label="Share project"
           >
             <Share2 aria-hidden="true" />

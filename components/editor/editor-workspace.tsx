@@ -6,15 +6,17 @@ import { AiSidebar } from "@/components/editor/ai-sidebar";
 import { EditorNavbar } from "@/components/editor/editor-navbar";
 import { ProjectDialogs } from "@/components/editor/project-dialogs";
 import { ProjectSidebar } from "@/components/editor/project-sidebar";
+import { ShareDialog } from "@/components/editor/share-dialog";
 import {
   ProjectDialogsProvider,
   useProjectDialogs,
 } from "@/hooks/use-project-dialogs";
-import type { ProjectSummary } from "@/types/project";
+import type { ProjectRole, ProjectSummary } from "@/types/project";
 
 interface ActiveProject {
   id: string;
   name: string;
+  viewerRole: ProjectRole;
 }
 
 interface EditorWorkspaceProps {
@@ -51,6 +53,7 @@ function WorkspaceChrome({
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isAiSidebarOpen, setIsAiSidebarOpen] = useState(false);
+  const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
   const {
     ownedProjects,
     sharedProjects,
@@ -65,6 +68,9 @@ function WorkspaceChrome({
         isSidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen((open) => !open)}
         projectName={activeProject?.name}
+        onOpenShare={
+          activeProject ? () => setIsShareDialogOpen(true) : undefined
+        }
         isAiSidebarOpen={isAiSidebarOpen}
         onToggleAiSidebar={
           activeProject
@@ -91,6 +97,14 @@ function WorkspaceChrome({
           <AiSidebar
             isOpen={isAiSidebarOpen}
             onClose={() => setIsAiSidebarOpen(false)}
+          />
+        ) : null}
+
+        {activeProject && isShareDialogOpen ? (
+          <ShareDialog
+            projectId={activeProject.id}
+            viewerRole={activeProject.viewerRole}
+            onClose={() => setIsShareDialogOpen(false)}
           />
         ) : null}
 
