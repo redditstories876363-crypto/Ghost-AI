@@ -18,6 +18,9 @@ export const SHAPE_DEFAULT_SIZES: Record<CanvasNodeShape, CanvasNodeSize> = {
   hexagon: { width: 148, height: 128 },
 };
 
+/** Smallest box a node can be resized to, keeping its label area usable. */
+export const MIN_CANVAS_NODE_SIZE: CanvasNodeSize = { width: 80, height: 48 };
+
 export const SHAPE_LABELS: Record<CanvasNodeShape, string> = {
   rectangle: "Rectangle",
   diamond: "Diamond",

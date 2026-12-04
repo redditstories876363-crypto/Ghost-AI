@@ -1,20 +1,22 @@
-import type { Edge, Node } from "@xyflow/react";
+import { MarkerType, type Edge, type Node } from "@xyflow/react";
 
 export interface NodeColor {
+  /** Palette name used to label the swatch in the node color toolbar. */
+  label: string;
   fill: string;
   text: string;
 }
 
 /** Node fill and text pairs tuned for the dark canvas. */
 export const NODE_COLORS = {
-  neutral: { fill: "#1F1F1F", text: "#EDEDED" },
-  blue: { fill: "#10233D", text: "#52A8FF" },
-  purple: { fill: "#2E1938", text: "#BF7AF0" },
-  orange: { fill: "#331B00", text: "#FF990A" },
-  red: { fill: "#3C1618", text: "#FF6166" },
-  pink: { fill: "#3A1726", text: "#F75F8F" },
-  green: { fill: "#0F2E18", text: "#62C073" },
-  teal: { fill: "#062822", text: "#0AC7B4" },
+  neutral: { label: "Neutral", fill: "#1F1F1F", text: "#EDEDED" },
+  blue: { label: "Blue", fill: "#10233D", text: "#52A8FF" },
+  purple: { label: "Purple", fill: "#2E1938", text: "#BF7AF0" },
+  orange: { label: "Orange", fill: "#331B00", text: "#FF990A" },
+  red: { label: "Red", fill: "#3C1618", text: "#FF6166" },
+  pink: { label: "Pink", fill: "#3A1726", text: "#F75F8F" },
+  green: { label: "Green", fill: "#0F2E18", text: "#62C073" },
+  teal: { label: "Teal", fill: "#062822", text: "#0AC7B4" },
 } as const satisfies Record<string, NodeColor>;
 
 export type CanvasNodeColor = keyof typeof NODE_COLORS;
@@ -52,4 +54,19 @@ export interface CanvasNodeDragPayload {
 
 export type CanvasNode = Node<CanvasNodeData, "canvasNode">;
 
-export type CanvasEdge = Edge<Record<string, unknown>, "canvasEdge">;
+export const CANVAS_EDGE_TYPE = "canvasEdge";
+
+/** Edge stroke and arrowhead color, matching the edge style in the UI context. */
+export const CANVAS_EDGE_COLOR = "#f8fafc";
+
+/** Closed arrow marker shared by new edges and imported templates. */
+export const CANVAS_EDGE_MARKER = {
+  type: MarkerType.ArrowClosed,
+  color: CANVAS_EDGE_COLOR,
+} as const;
+
+export interface CanvasEdgeData extends Record<string, unknown> {
+  label: string;
+}
+
+export type CanvasEdge = Edge<CanvasEdgeData, typeof CANVAS_EDGE_TYPE>;

@@ -9,7 +9,7 @@ declare global {
       /** Pointer position in canvas coordinates, or `null` when outside. */
       cursor: { x: number; y: number } | null;
       /** Whether this user's AI is currently generating a design. */
-      isThinking: boolean;
+      thinking: boolean;
     };
 
     // The Storage tree for the room, for useMutation, useStorage, etc.

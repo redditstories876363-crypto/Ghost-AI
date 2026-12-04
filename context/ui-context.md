@@ -64,11 +64,17 @@ Radius increases with surface depth — smaller for inner elements, larger for o
 | `#0F2E18` | `#62C073`  | Green                  |
 | `#062822` | `#0AC7B4`  | Teal                   |
 
-Default node color: `#1F1F1F` with `#EDEDED` text.
+Default node color: `#1F1F1F` with `#EDEDED` text. These pairs also power the node color toolbar (see Node Editing).
 
 ### Edge Style
 
-Smooth-step path with an arrow marker. Default edge color: `#f8fafc`. Stroke width is thin — edges are visually secondary to nodes.
+Smooth-step path with an arrow marker. Default edge color: `#f8fafc`. Stroke width is thin — edges are visually secondary to nodes. Edges sit at reduced opacity at rest and brighten when hovered or selected; the hit area is wider than the visible line so edges stay easy to click.
+
+### Edge Labels
+
+- Double-clicking an edge (or its label) opens an inline label input at the path midpoint. The input grows with the text and saves on blur, Enter, or Escape.
+- Saved labels render as small pill badges. A hovered or selected edge with no label shows a faint dashed `Add label` hint.
+- Label interactions never drag or pan the canvas.
 
 ### Node Shapes
 
@@ -85,9 +91,38 @@ Smooth-step path with an arrow marker. Default edge color: `#f8fafc`. Stroke wid
 
 Small white circular handles, hidden by default, revealed on node hover. Appear at all four sides of a node.
 
+### Node Editing
+
+- Selected nodes show subtle resize controls: 1px lines in `--border-subtle` and small `--bg-surface` handles bordered with `--text-muted`. Nodes cannot be resized below 80×48 flow units.
+- Double-clicking a node's center/label area opens a transparent, centered textarea over the label. Typing updates the shared label live; blur or `Escape` closes the editor. Text interactions never drag the node or pan the canvas.
+- Empty labels show an `Add label` placeholder in the same centered position, tinted from the node's palette text color via `color-mix` (no extra palette entries).
+- Selected nodes show a floating color toolbar just above the node (screen-space, 12px gap): one swatch per palette pair, painted with its fill and an inactive text-colored dot. The active pair is ringed in its text color with a check; hovering a swatch adds a tight 5px glow in its text color. Choosing a swatch updates the node fill and paired text color through the shared canvas state. Toolbar interactions never drag nodes or pan the canvas.
+
 ### Canvas Background
 
 React Flow `<Background>` component. Canvas sits on the base background color.
+
+### Canvas Controls
+
+A pill-shaped control bar floats at the bottom-left of the canvas, 24px from the edges, stacked above the shape panel. It groups animated zoom out / fit view / zoom in controls and Liveblocks undo / redo behind a thin vertical divider. Buttons reuse the shape panel's surface, border, blur, and shadow chrome, carry both `title` and `aria-label` text, and history actions dim to 50% opacity when there is nothing to undo or redo.
+
+Keyboard shortcuts mirror the bar: `+` / `=` zoom in, `-` zoom out, `Cmd/Ctrl + Z` undo, and `Cmd/Ctrl + Shift + Z` or `Cmd/Ctrl + Y` redo. Shortcuts are ignored while a text field has focus.
+
+### Presence
+
+- The canvas room view floats a participant group in its top-right corner (`top-4 right-4`, above the canvas and below the sidebars). It is visually separate from the navbar actions and never appears on the editor home.
+- The group shows up to five overlapping 28px collaborator avatars, each with a `--bg-surface` ring and a subtle border so it stays readable on the dark canvas. Profile photos come from Liveblocks user info; missing photos fall back to initials. Extra collaborators collapse into a `+N` chip.
+- Collaborator avatars are display-only and exclude the current Clerk user. The current user is rendered separately with Clerk's `UserButton` at the same 28px size. A vertical divider separates the two only when at least one collaborator is present; with no collaborators the group is just the `UserButton`.
+- In a canvas room the navbar hides its own `UserButton` so the current user is shown exactly once. The editor home navbar keeps the `UserButton` and gains no presence UI.
+- Remote cursors render as a small pointer with a name badge attached, both filled with the participant's presence cursor color. The local cursor is never drawn. Cursor positions are stored in canvas coordinates, so panning and zooming move them with the canvas.
+
+## AI Sidebar
+
+- The right-hand AI workspace is a floating slide-over (`w-80`, capped at `calc(100% - 3rem)`) that reuses the projects sidebar chrome: `bg-surface/95`, `border-surface-border`, backdrop blur, a large soft shadow, and a 300ms slide from off-screen right. It is controlled by the workspace and only mounted for an active project.
+- Header: a bot-icon tile, `AI Workspace` title in `text-copy-primary`, `Collaborate with Ghost AI` subtitle in `text-copy-muted`, and a close button.
+- Two shadcn `Tabs`: `AI Architect` and `Specs`. The active trigger uses `bg-accent-dim` and `text-brand`; inactive triggers use `text-copy-muted`.
+- AI Architect: a scrollable chat thread. Its empty state shows a bot icon, a one-line description, and three starter prompt pills (`bg-subtle`, `text-ai-text`). User messages align right with `bg-brand-dim`, a 2px `border-brand/50` border, and `text-copy-primary`; assistant messages align left with `bg-elevated`, a `border-surface-border` border, and `text-ai-text`. The composer uses an auto-resizing textarea (72px–160px) and a brand send button; Enter sends and Shift+Enter inserts a newline.
+- Specs: a full-width brand `Generate Spec` button above a `bg-elevated` demo spec card with a file icon, title, Markdown snippet, and a disabled download action. The card is a placeholder until spec generation is wired up.
 
 ## Component Library
 
@@ -100,9 +135,10 @@ Clerk components are themed through Clerk's `dark` base theme plus appearance va
 - Editor workspace: full-viewport layout — floating sidebar overlay on the left, center canvas, slide-over AI sidebar on the right. The `/editor` route uses this shell, with the projects sidebar open by default.
 - Editor chrome: `EditorNavbar`, `ProjectSidebar`, and `AiSidebar` are controlled presentational components; the workspace owns the open state for both sidebars.
 - Auth pages: two-panel layout. Left panel holds a compact logo, tagline, and a short text-only feature list; it is hidden below the `lg` breakpoint. Right panel centers the Clerk form. No gradients, oversized heroes, feature cards, or scroll-heavy layouts.
-- Navbar right section hosts Clerk's default `UserButton` for profile settings and sign-out.
+- Navbar right section hosts Clerk's default `UserButton` for profile settings and sign-out on the editor home; in a canvas room the same button renders in the top-right presence group instead, so there is only one current-user avatar.
 - Sidebars: floating overlay with dark semi-transparent background and subtle border. The projects sidebar is absolutely positioned inside a `relative` workspace container so it overlays the canvas without shifting content.
 - Modals and dialogs: centered overlay, `rounded-3xl`, dark background with backdrop blur.
+- Starter templates: the navbar `Templates` action opens a dialog with a scrollable two-column card grid; each card shows a fixed-height SVG diagram preview, the template name and description, and a primary Import action.
 - Dialog pattern: all feature dialogs compose the shared `DialogPattern` shell (`components/dialog-pattern.tsx`) instead of styling shadcn `Dialog` primitives directly. The shell supports a title, optional description, optional body content, and footer actions, and styles itself with the global color tokens.
 - Navbar: top bar with dark background and bottom border.
 

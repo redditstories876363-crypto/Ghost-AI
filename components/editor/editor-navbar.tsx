@@ -2,6 +2,7 @@
 
 import { UserButton } from "@clerk/nextjs";
 import {
+  LayoutTemplate,
   PanelLeftClose,
   PanelLeftOpen,
   Share2,
@@ -16,8 +17,11 @@ interface EditorNavbarProps {
   onToggleSidebar: () => void;
   projectName?: string;
   onOpenShare?: () => void;
+  onOpenStarterTemplates?: () => void;
   isAiSidebarOpen?: boolean;
   onToggleAiSidebar?: () => void;
+  /** Canvas views render the current user in the presence group instead. */
+  showUserButton?: boolean;
 }
 
 export function EditorNavbar({
@@ -25,8 +29,10 @@ export function EditorNavbar({
   onToggleSidebar,
   projectName,
   onOpenShare,
+  onOpenStarterTemplates,
   isAiSidebarOpen = false,
   onToggleAiSidebar,
+  showUserButton = true,
 }: EditorNavbarProps) {
   return (
     <header className="relative z-50 grid h-14 shrink-0 grid-cols-3 items-center border-b border-surface-border bg-surface px-3 text-copy-secondary">
@@ -62,6 +68,19 @@ export function EditorNavbar({
       </div>
 
       <div className="flex items-center justify-end gap-1">
+        {onOpenStarterTemplates ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onOpenStarterTemplates}
+            aria-label="Open starter templates"
+          >
+            <LayoutTemplate aria-hidden="true" />
+            <span className="hidden sm:inline">Templates</span>
+          </Button>
+        ) : null}
+
         {projectName ? (
           <Button
             type="button"
@@ -93,7 +112,7 @@ export function EditorNavbar({
           </Button>
         ) : null}
 
-        <UserButton />
+        {showUserButton ? <UserButton /> : null}
       </div>
     </header>
   );

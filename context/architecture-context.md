@@ -40,12 +40,15 @@
 - Only authenticated users can access protected routes.
 - Only the owner or a collaborator can mutate project resources.
 - Liveblocks room tokens are issued only after verifying project membership.
+- Liveblocks UserMeta carries the Clerk user ID, display name, avatar URL, and a deterministic cursor color; Presence carries the cursor in React Flow canvas coordinates (`null` when outside the canvas) and a `thinking` flag.
+- Presence is ephemeral: collaborator avatars and live cursors are derived from connected clients, never persisted. The current Clerk user is excluded from both lists, and duplicate connections for one user collapse to a single avatar.
 
 ## Starter System Designs
 
-- Prebuilt templates are static canvas snapshots stored in the codebase.
+- Prebuilt templates are static canvas snapshots stored in the codebase (`components/editor/starter-templates.ts`).
 - Templates are loaded into the active Liveblocks room when a user imports one.
-- Import can occur on canvas creation or from within the editor at any time.
+- Import can occur from within the editor at any time through the navbar Templates action.
+- Import replaces the current canvas: existing nodes and edges are deleted from the room before the template's nodes and edges are added, then the view fits the imported diagram.
 - Template data follows the same node/edge schema as user-created canvas content.
 - Templates do not require a separate database record; they are resolved by template ID at import time.
 

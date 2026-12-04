@@ -11,6 +11,10 @@ import {
   ProjectDialogsProvider,
   useProjectDialogs,
 } from "@/hooks/use-project-dialogs";
+import {
+  StarterTemplatesProvider,
+  useStarterTemplates,
+} from "@/hooks/use-starter-templates";
 import type { ProjectRole, ProjectSummary } from "@/types/project";
 
 interface ActiveProject {
@@ -37,9 +41,11 @@ export function EditorWorkspace({
       ownedProjects={ownedProjects}
       sharedProjects={sharedProjects}
     >
-      <WorkspaceChrome activeProject={activeProject}>
-        {children}
-      </WorkspaceChrome>
+      <StarterTemplatesProvider>
+        <WorkspaceChrome activeProject={activeProject}>
+          {children}
+        </WorkspaceChrome>
+      </StarterTemplatesProvider>
     </ProjectDialogsProvider>
   );
 }
@@ -61,6 +67,7 @@ function WorkspaceChrome({
     openRenameDialog,
     openDeleteDialog,
   } = useProjectDialogs();
+  const { openStarterTemplates } = useStarterTemplates();
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-base">
@@ -71,12 +78,16 @@ function WorkspaceChrome({
         onOpenShare={
           activeProject ? () => setIsShareDialogOpen(true) : undefined
         }
+        onOpenStarterTemplates={
+          activeProject ? openStarterTemplates : undefined
+        }
         isAiSidebarOpen={isAiSidebarOpen}
         onToggleAiSidebar={
           activeProject
             ? () => setIsAiSidebarOpen((open) => !open)
             : undefined
         }
+        showUserButton={!activeProject}
       />
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
