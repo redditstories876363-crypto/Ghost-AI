@@ -32,7 +32,7 @@ export default async function ProjectWorkspacePage({
         viewerRole: access.role,
       }}
     >
-      <WorkspaceCanvas />
+      <WorkspaceCanvas roomId={access.project.id} />
     </EditorWorkspace>
   );
 }

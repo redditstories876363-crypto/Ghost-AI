@@ -9,6 +9,10 @@ import type { ProjectRole } from "@/types/project";
 
 export interface ViewerIdentity {
   userId: string;
+  /** Display name used for Liveblocks presence and cursors. */
+  displayName: string;
+  /** Clerk profile image, used for Liveblocks avatars. */
+  avatarUrl: string | null;
   primaryEmail: string | null;
   /** Every Clerk address, used to match collaborator invitations. */
   emails: string[];
@@ -36,8 +40,16 @@ export const getOptionalViewerIdentity = cache(
       user?.emailAddresses.map((address) => address.emailAddress) ?? [];
     const primaryEmail =
       user?.primaryEmailAddress?.emailAddress ?? emails[0] ?? null;
+    const displayName =
+      user?.fullName?.trim() || user?.username || primaryEmail || "Anonymous";
 
-    return { userId, primaryEmail, emails };
+    return {
+      userId,
+      displayName,
+      avatarUrl: user?.imageUrl ?? null,
+      primaryEmail,
+      emails,
+    };
   }
 );
 
