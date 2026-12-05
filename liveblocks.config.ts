@@ -1,7 +1,10 @@
 // Define Liveblocks types for your application
 // https://liveblocks.io/docs/api-reference/liveblocks-react#Typing-your-data
+import type { AiActivityEvent } from "@/types/ai-activity";
+import type { RoomFeedMessageData } from "@/types/tasks";
+
 /* eslint-disable @typescript-eslint/no-empty-object-type -- Liveblocks grows
-   Storage, RoomEvent, ThreadMetadata, and RoomInfo with each subsystem. */
+   Storage, ThreadMetadata, and RoomInfo with each subsystem. */
 declare global {
   interface Liveblocks {
     // Each user's Presence, for useMyPresence, useOthers, etc.
@@ -30,7 +33,10 @@ declare global {
     };
 
     // Custom events, for useBroadcastEvent, useEventListener
-    RoomEvent: {};
+    RoomEvent: AiActivityEvent;
+
+    // Payloads of feed messages, used by `ai-status-feed` and `ai-chat`.
+    FeedMessageData: RoomFeedMessageData;
 
     // Custom metadata set on threads, for useThreads, useCreateThread, etc.
     ThreadMetadata: {};

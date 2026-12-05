@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, SendHorizontal } from "lucide-react";
+import { Bot, Loader2, SendHorizontal } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -10,8 +10,20 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { AiStatusBanner } from "@/components/editor/ai-status-banner";
+import {
+  DesignRunTracker,
+  type DesignRunResult,
+} from "@/components/editor/design-run-tracker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  useAiChatFeedReady,
+  useAiChatMessages,
+  usePostAiChatMessage,
+  type AiChatMessage,
+} from "@/hooks/use-ai-chat";
+import { useDesignRun } from "@/hooks/use-design-run";
 import { cn } from "@/lib/utils";
 
 const STARTER_PROMPTS = [
@@ -20,16 +32,173 @@ const STARTER_PROMPTS = [
   "Build a CI/CD pipeline",
 ] as const;
 
-interface ChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
+const CHAT_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+interface AiArchitectTabProps {
+  /** Project ID, which doubles as the Liveblocks room ID. */
+  roomId: string;
+  /** Shared AI generation state from Liveblocks presence. */
+  isAiWorking: boolean;
 }
 
-export function AiArchitectTab() {
+export function AiArchitectTab({
+  roomId,
+  isAiWorking,
+}: AiArchitectTabProps) {
+  const isChatReady = useAiChatFeedReady();
+  const {
+    postUserMessage,
+    postAssistantMessage,
+    isSending,
+    sendError,
+  } = usePostAiChatMessage(isChatReady);
+  const { runHandle, startRun, finishRun, isRunning } = useDesignRun({
+    roomId,
+  });
   const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const nextMessageId = useRef(0);
+
+  const isBusy = isAiWorking || isSending || isRunning;
+
+  const handleRunFinish = useCallback(
+    async (result: DesignRunResult) => {
+      await postAssistantMessage(result.message);
+      finishRun();
+    },
+    [finishRun, postAssistantMessage]
+  );
+
+  const send = useCallback(
+    async (content: string) => {
+      const trimmed = content.trim();
+
+      if (!trimmed || isBusy || !isChatReady) {
+        return;
+      }
+
+      const posted = await postUserMessage(trimmed);
+
+      if (posted) {
+        setDraft("");
+      }
+
+      const started = await startRun(trimmed);
+
+      if (!started.ok) {
+        await postAssistantMessage(started.message);
+      }
+    },
+    [isBusy, isChatReady, postAssistantMessage, postUserMessage, startRun]
+  );
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (
+        isBusy ||
+        event.key !== "Enter" ||
+        event.shiftKey ||
+        event.nativeEvent.isComposing
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      void send(event.currentTarget.value);
+    },
+    [isBusy, send]
+  );
+
+  const handleSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      void send(draft);
+    },
+    [draft, send]
+  );
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {runHandle ? (
+        <DesignRunTracker
+          key={runHandle.runId}
+          runId={runHandle.runId}
+          publicToken={runHandle.publicToken}
+          onFinish={handleRunFinish}
+        />
+      ) : null}
+
+      {isChatReady ? (
+        <AiChatThread
+          onSelectPrompt={(prompt) => void send(prompt)}
+          isDisabled={isBusy}
+        />
+      ) : (
+        <div className="flex min-h-0 flex-1 items-center justify-center px-4 text-center text-xs text-copy-faint">
+          Connecting to room chat…
+        </div>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        className="shrink-0 border-t border-surface-border"
+      >
+        <AiStatusBanner isVisible={isRunning || isAiWorking} />
+
+        <div className="p-3">
+          <div className="flex items-end gap-2">
+            <Textarea
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={handleKeyDown}
+              rows={3}
+              disabled={isBusy}
+              aria-label="Message the room"
+              placeholder={
+                isBusy
+                  ? "Ghost AI is working…"
+                  : "Describe the system you want to design…"
+              }
+              className="max-h-40 min-h-[72px] flex-1 resize-none text-sm text-copy-primary placeholder:text-copy-faint"
+            />
+            <Button
+              type="submit"
+              size="icon-lg"
+              aria-label={isBusy ? "Ghost AI is working" : "Send message"}
+              disabled={isBusy || !isChatReady || !draft.trim()}
+              className="bg-chat-user text-chat-user-foreground hover:bg-chat-user/90"
+            >
+              {isBusy ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <SendHorizontal aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+          {sendError ? (
+            <p role="alert" className="mt-2 text-[11px] text-state-error">
+              {sendError}
+            </p>
+          ) : (
+            <p className="mt-2 text-[11px] text-copy-faint">
+              Enter to send · Shift+Enter for a new line
+            </p>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function AiChatThread({
+  onSelectPrompt,
+  isDisabled,
+}: {
+  onSelectPrompt: (prompt: string) => void;
+  isDisabled: boolean;
+}) {
+  const messages = useAiChatMessages();
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -40,121 +209,66 @@ export function AiArchitectTab() {
     }
   }, [messages]);
 
-  const sendMessage = useCallback((content: string) => {
-    const prompt = content.trim();
-
-    if (!prompt) {
-      return;
-    }
-
-    nextMessageId.current += 1;
-    setMessages((current) => [
-      ...current,
-      {
-        id: `message-${nextMessageId.current}`,
-        role: "user",
-        content: prompt,
-      },
-    ]);
-    setDraft("");
-  }, []);
-
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (
-        event.key !== "Enter" ||
-        event.shiftKey ||
-        event.nativeEvent.isComposing
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-      sendMessage(event.currentTarget.value);
-    },
-    [sendMessage]
+  return (
+    <div
+      ref={chatScrollRef}
+      className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+    >
+      {messages.length === 0 ? (
+        <EmptyConversation
+          onSelectPrompt={onSelectPrompt}
+          isDisabled={isDisabled}
+        />
+      ) : (
+        <div className="flex flex-col gap-3" aria-live="polite">
+          {messages.map((message) => (
+            <ChatMessageRow key={message.id} message={message} />
+          ))}
+        </div>
+      )}
+    </div>
   );
+}
 
-  const handleSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      sendMessage(draft);
-    },
-    [draft, sendMessage]
-  );
-
-  const isEmpty = messages.length === 0;
+function ChatMessageRow({ message }: { message: AiChatMessage }) {
+  const sentAt = new Date(message.timestamp);
+  const isValidDate = !Number.isNaN(sentAt.getTime());
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        ref={chatScrollRef}
-        className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
-      >
-        {isEmpty ? (
-          <EmptyConversation onSelectPrompt={sendMessage} />
-        ) : (
-          <div className="flex flex-col gap-3" aria-live="polite">
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={cn(
-                  "flex",
-                  message.role === "user" ? "justify-end" : "justify-start"
-                )}
-              >
-                <p
-                  className={cn(
-                    "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap",
-                    message.role === "user"
-                      ? "border-2 border-brand/50 bg-brand-dim text-copy-primary"
-                      : "border border-surface-border bg-elevated text-ai-text"
-                  )}
-                >
-                  {message.content}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        className="shrink-0 border-t border-surface-border p-3"
-      >
-        <div className="flex items-end gap-2">
-          <Textarea
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleKeyDown}
-            rows={3}
-            aria-label="Message Ghost AI"
-            placeholder="Describe the system you want to design…"
-            className="max-h-40 min-h-[72px] flex-1 resize-none text-sm text-copy-primary placeholder:text-copy-faint"
-          />
-          <Button
-            type="submit"
-            size="icon-lg"
-            aria-label="Send message"
-            disabled={!draft.trim()}
-            className="bg-brand text-background hover:bg-brand/80"
+    <div className="flex flex-col gap-1">
+      <div className="flex items-baseline justify-between gap-2 px-1">
+        <span className="truncate text-xs font-medium text-copy-secondary">
+          {message.sender}
+        </span>
+        {isValidDate ? (
+          <time
+            dateTime={sentAt.toISOString()}
+            className="shrink-0 text-[11px] text-copy-faint"
           >
-            <SendHorizontal aria-hidden="true" />
-          </Button>
-        </div>
-        <p className="mt-2 text-[11px] text-copy-faint">
-          Enter to send · Shift+Enter for a new line
-        </p>
-      </form>
+            {CHAT_TIME_FORMATTER.format(sentAt)}
+          </time>
+        ) : null}
+      </div>
+      <p
+        className={cn(
+          "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap self-start",
+          message.role === "assistant"
+            ? "border border-surface-border bg-elevated text-ai-text"
+            : "border border-chat-user bg-chat-user text-chat-user-foreground"
+        )}
+      >
+        {message.content}
+      </p>
     </div>
   );
 }
 
 function EmptyConversation({
   onSelectPrompt,
+  isDisabled,
 }: {
   onSelectPrompt: (prompt: string) => void;
+  isDisabled: boolean;
 }) {
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-4 text-center">
@@ -178,6 +292,7 @@ function EmptyConversation({
             type="button"
             variant="ghost"
             size="sm"
+            disabled={isDisabled}
             onClick={() => onSelectPrompt(prompt)}
             className="h-auto rounded-full bg-subtle px-3 py-1.5 text-xs font-normal whitespace-normal text-ai-text hover:bg-subtle/70 hover:text-ai-text"
           >

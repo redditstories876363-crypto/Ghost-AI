@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Trigger.dev local dev state and generated worker bundles:
+    ".trigger/**",
   ]),
 ]);
 

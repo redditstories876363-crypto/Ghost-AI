@@ -2,14 +2,18 @@
 
 import { UserButton } from "@clerk/nextjs";
 import {
+  Check,
   LayoutTemplate,
+  Loader2,
   PanelLeftClose,
   PanelLeftOpen,
   Share2,
   Sparkles,
+  TriangleAlert,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { CanvasSaveStatus } from "@/hooks/use-canvas-autosave";
 import { cn } from "@/lib/utils";
 
 interface EditorNavbarProps {
@@ -18,6 +22,7 @@ interface EditorNavbarProps {
   projectName?: string;
   onOpenShare?: () => void;
   onOpenStarterTemplates?: () => void;
+  saveStatus?: CanvasSaveStatus;
   isAiSidebarOpen?: boolean;
   onToggleAiSidebar?: () => void;
   /** Canvas views render the current user in the presence group instead. */
@@ -30,6 +35,7 @@ export function EditorNavbar({
   projectName,
   onOpenShare,
   onOpenStarterTemplates,
+  saveStatus,
   isAiSidebarOpen = false,
   onToggleAiSidebar,
   showUserButton = true,
@@ -95,6 +101,8 @@ export function EditorNavbar({
           </Button>
         ) : null}
 
+        {saveStatus ? <CanvasSaveIndicator status={saveStatus} /> : null}
+
         {onToggleAiSidebar ? (
           <Button
             type="button"
@@ -115,5 +123,48 @@ export function EditorNavbar({
         {showUserButton ? <UserButton /> : null}
       </div>
     </header>
+  );
+}
+
+const SAVE_STATUS_LABELS: Record<CanvasSaveStatus, string> = {
+  idle: "Saved",
+  saving: "Saving…",
+  saved: "Saved",
+  error: "Save failed",
+};
+
+const SAVE_STATUS_ARIA: Record<CanvasSaveStatus, string> = {
+  idle: "Canvas saved",
+  saving: "Saving canvas",
+  saved: "Canvas saved",
+  error: "Canvas save failed",
+};
+
+/** Read-only counterpart to the old manual Save action: autosave drives it. */
+function CanvasSaveIndicator({ status }: { status: CanvasSaveStatus }) {
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      aria-label={SAVE_STATUS_ARIA[status]}
+      title="Canvas changes are saved automatically"
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-xl border border-surface-border bg-surface px-2.5 text-xs font-medium",
+        status === "error"
+          ? "text-state-error"
+          : status === "saving"
+            ? "text-copy-muted"
+            : "text-state-success"
+      )}
+    >
+      {status === "saving" ? (
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+      ) : status === "error" ? (
+        <TriangleAlert className="size-4" aria-hidden="true" />
+      ) : (
+        <Check className="size-4" aria-hidden="true" />
+      )}
+      <span className="hidden sm:inline">{SAVE_STATUS_LABELS[status]}</span>
+    </span>
   );
 }

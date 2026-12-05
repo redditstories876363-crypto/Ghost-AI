@@ -2,8 +2,6 @@
 
 import {
   ClientSideSuspense,
-  LiveblocksProvider,
-  RoomProvider,
   useErrorListener,
   useStatus,
 } from "@liveblocks/react/suspense";
@@ -13,23 +11,18 @@ import { useState } from "react";
 import { CanvasFlow } from "@/components/editor/canvas-flow";
 
 interface CanvasRoomProps {
-  roomId: string;
+  projectId: string;
 }
 
-export function CanvasRoom({ roomId }: CanvasRoomProps) {
-  return (
-    <LiveblocksProvider authEndpoint="/api/liveblocks-auth">
-      <RoomProvider
-        id={roomId}
-        initialPresence={{ cursor: null, thinking: false }}
-      >
-        <CanvasRoomContent />
-      </RoomProvider>
-    </LiveblocksProvider>
-  );
+/**
+ * Rendered inside the workspace-level `RoomProvider` (`WorkspaceRoom`), so the
+ * canvas and the AI sidebar share one Liveblocks room connection.
+ */
+export function CanvasRoom({ projectId }: CanvasRoomProps) {
+  return <CanvasRoomContent projectId={projectId} />;
 }
 
-function CanvasRoomContent() {
+function CanvasRoomContent({ projectId }: CanvasRoomProps) {
   const [hasConnectionError, setHasConnectionError] = useState(false);
   const status = useStatus();
 
@@ -47,7 +40,7 @@ function CanvasRoomContent() {
 
   return (
     <ClientSideSuspense fallback={<CanvasLoading />}>
-      <CanvasFlow />
+      <CanvasFlow projectId={projectId} />
     </ClientSideSuspense>
   );
 }

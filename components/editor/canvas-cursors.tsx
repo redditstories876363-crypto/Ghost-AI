@@ -7,12 +7,14 @@ import {
   useOthersConnectionIds,
 } from "@liveblocks/react/suspense";
 import { useViewport } from "@xyflow/react";
+import { Loader2 } from "lucide-react";
 
 interface CursorPresence {
   id: string;
   displayName: string;
   cursorColor: string;
   cursor: { x: number; y: number } | null;
+  thinking: boolean;
 }
 
 export function CanvasCursors() {
@@ -39,6 +41,7 @@ function CanvasCursor({ connectionId }: { connectionId: number }) {
       displayName: user.info.displayName,
       cursorColor: user.info.cursorColor,
       cursor: user.presence.cursor,
+      thinking: user.presence.thinking,
     }),
     shallow
   );
@@ -74,10 +77,13 @@ function CanvasCursor({ connectionId }: { connectionId: number }) {
       </svg>
 
       <span
-        className="absolute top-3 left-3 max-w-36 truncate rounded-md px-1.5 py-0.5 text-[11px] leading-4 font-medium text-primary-foreground shadow-sm"
+        className="absolute top-3 left-3 flex max-w-36 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] leading-4 font-medium text-primary-foreground shadow-sm"
         style={{ backgroundColor: other.cursorColor }}
       >
-        {other.displayName}
+        {other.thinking ? (
+          <Loader2 className="size-3 shrink-0 animate-spin" aria-hidden="true" />
+        ) : null}
+        <span className="truncate">{other.displayName}</span>
       </span>
     </div>
   );

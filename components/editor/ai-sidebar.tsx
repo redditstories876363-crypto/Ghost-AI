@@ -11,9 +11,11 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { useAiIsWorking } from "@/hooks/use-ai-status";
 import { cn } from "@/lib/utils";
 
 interface AiSidebarProps {
+  roomId: string;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -21,7 +23,9 @@ interface AiSidebarProps {
 const TAB_TRIGGER_CLASS =
   "text-copy-muted data-[state=active]:border-transparent! data-[state=active]:bg-accent-dim! data-[state=active]:text-brand!";
 
-export function AiSidebar({ isOpen, onClose }: AiSidebarProps) {
+export function AiSidebar({ roomId, isOpen, onClose }: AiSidebarProps) {
+  const isAiWorking = useAiIsWorking();
+
   return (
     <aside
       id="ai-sidebar"
@@ -74,7 +78,7 @@ export function AiSidebar({ isOpen, onClose }: AiSidebarProps) {
           forceMount
           className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
         >
-          <AiArchitectTab />
+          <AiArchitectTab roomId={roomId} isAiWorking={isAiWorking} />
         </TabsContent>
 
         <TabsContent
@@ -82,7 +86,7 @@ export function AiSidebar({ isOpen, onClose }: AiSidebarProps) {
           forceMount
           className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
         >
-          <AiSpecsTab />
+          <AiSpecsTab projectId={roomId} />
         </TabsContent>
       </Tabs>
     </aside>

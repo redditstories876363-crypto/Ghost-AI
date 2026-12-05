@@ -63,6 +63,16 @@ export function findAccessibleProject(
   });
 }
 
+/** Distinguishes a missing project (`404`) from an inaccessible one (`403`). */
+export async function projectExists(projectId: string): Promise<boolean> {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { id: true },
+  });
+
+  return project !== null;
+}
+
 /**
  * Resolves how the viewer relates to a project, or `null` when the viewer has
  * no access. Collaborator routes use it to allow read-only listing.

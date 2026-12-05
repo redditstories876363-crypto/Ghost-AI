@@ -8,6 +8,10 @@ import { ProjectDialogs } from "@/components/editor/project-dialogs";
 import { ProjectSidebar } from "@/components/editor/project-sidebar";
 import { ShareDialog } from "@/components/editor/share-dialog";
 import {
+  CanvasSaveStatusProvider,
+  useCanvasSaveStatus,
+} from "@/hooks/use-canvas-autosave";
+import {
   ProjectDialogsProvider,
   useProjectDialogs,
 } from "@/hooks/use-project-dialogs";
@@ -42,9 +46,11 @@ export function EditorWorkspace({
       sharedProjects={sharedProjects}
     >
       <StarterTemplatesProvider>
-        <WorkspaceChrome activeProject={activeProject}>
-          {children}
-        </WorkspaceChrome>
+        <CanvasSaveStatusProvider>
+          <WorkspaceChrome activeProject={activeProject}>
+            {children}
+          </WorkspaceChrome>
+        </CanvasSaveStatusProvider>
       </StarterTemplatesProvider>
     </ProjectDialogsProvider>
   );
@@ -68,6 +74,7 @@ function WorkspaceChrome({
     openDeleteDialog,
   } = useProjectDialogs();
   const { openStarterTemplates } = useStarterTemplates();
+  const { status: saveStatus } = useCanvasSaveStatus();
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-base">
@@ -81,6 +88,7 @@ function WorkspaceChrome({
         onOpenStarterTemplates={
           activeProject ? openStarterTemplates : undefined
         }
+        saveStatus={activeProject ? saveStatus : undefined}
         isAiSidebarOpen={isAiSidebarOpen}
         onToggleAiSidebar={
           activeProject
@@ -106,6 +114,7 @@ function WorkspaceChrome({
 
         {activeProject ? (
           <AiSidebar
+            roomId={activeProject.id}
             isOpen={isAiSidebarOpen}
             onClose={() => setIsAiSidebarOpen(false)}
           />

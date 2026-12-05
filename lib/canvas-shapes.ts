@@ -3,7 +3,7 @@ import {
   type CanvasNodeDragPayload,
   type CanvasNodeShape,
   type CanvasNodeSize,
-} from "@/types/canvas";
+} from "@/lib/canvas-schema";
 
 /** Marks a drag as a canvas shape so external drops can be ignored. */
 export const SHAPE_DRAG_MIME_TYPE = "application/x-ghost-ai-shape";

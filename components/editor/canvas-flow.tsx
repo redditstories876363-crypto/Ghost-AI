@@ -21,6 +21,7 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
   type DragEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
@@ -36,8 +37,10 @@ import {
   type CanvasTemplate,
 } from "@/components/editor/starter-templates";
 import { StarterTemplatesModal } from "@/components/editor/starter-templates-modal";
+import { useCanvasAutosave } from "@/hooks/use-canvas-autosave";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { useStarterTemplates } from "@/hooks/use-starter-templates";
+import { parseCanvasSnapshot } from "@/lib/canvas-snapshot";
 import {
   createCanvasNodeId,
   parseShapeDragPayload,
@@ -65,15 +68,19 @@ const DEFAULT_EDGE_OPTIONS: DefaultEdgeOptions = {
   markerEnd: CANVAS_EDGE_MARKER,
 };
 
-export function CanvasFlow() {
+interface CanvasFlowProps {
+  projectId: string;
+}
+
+export function CanvasFlow({ projectId }: CanvasFlowProps) {
   return (
     <ReactFlowProvider>
-      <CanvasSurface />
+      <CanvasSurface projectId={projectId} />
     </ReactFlowProvider>
   );
 }
 
-function CanvasSurface() {
+function CanvasSurface({ projectId }: CanvasFlowProps) {
   const { nodes, edges, onNodesChange, onEdgesChange, onConnect, onDelete } =
     useLiveblocksFlow<CanvasNode, CanvasEdge>({
       suspense: true,
@@ -88,6 +95,90 @@ function CanvasSurface() {
     useStarterTemplates();
   // The new nodes arrive in a later render, so fitting waits for them.
   const pendingFitNodeIds = useRef<Set<string> | null>(null);
+  // An occupied room is already collaborative, so autosave can start at once.
+  const [isPersistenceReady, setIsPersistenceReady] = useState(
+    () => nodes.length > 0 || edges.length > 0
+  );
+  const hasAttemptedLoadRef = useRef(false);
+  const isMountedRef = useRef(false);
+  const roomHasContentRef = useRef(false);
+  const { markBaseline } = useCanvasAutosave({
+    projectId,
+    nodes,
+    edges,
+    enabled: isPersistenceReady,
+  });
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    roomHasContentRef.current = nodes.length > 0 || edges.length > 0;
+  }, [edges.length, nodes.length]);
+
+  // Hydrate an empty room from the last saved snapshot. A room that already
+  // has nodes or edges is an active session, so the saved copy is skipped to
+  // avoid overwriting live collaboration.
+  useEffect(() => {
+    if (hasAttemptedLoadRef.current) {
+      return;
+    }
+
+    hasAttemptedLoadRef.current = true;
+
+    if (nodes.length > 0 || edges.length > 0) {
+      return;
+    }
+
+    async function loadSavedCanvas() {
+      try {
+        const response = await fetch(`/api/projects/${projectId}/canvas`, {
+          cache: "no-store",
+        });
+
+        if (!response.ok || !isMountedRef.current) {
+          return;
+        }
+
+        const payload = (await response.json()) as { canvas?: unknown };
+        const canvas = parseCanvasSnapshot(payload.canvas);
+
+        if (
+          !canvas ||
+          !isMountedRef.current ||
+          roomHasContentRef.current ||
+          (canvas.nodes.length === 0 && canvas.edges.length === 0)
+        ) {
+          return;
+        }
+
+        markBaseline(canvas);
+        // Reuse the template-import fit: it runs once the nodes are on screen.
+        pendingFitNodeIds.current = new Set(
+          canvas.nodes.map((node) => node.id)
+        );
+        onNodesChange(
+          canvas.nodes.map((node) => ({ type: "add", item: node }))
+        );
+        onEdgesChange(
+          canvas.edges.map((edge) => ({ type: "add", item: edge }))
+        );
+      } catch {
+        // A missing or unreachable snapshot leaves the empty room untouched.
+      } finally {
+        if (isMountedRef.current) {
+          setIsPersistenceReady(true);
+        }
+      }
+    }
+
+    void loadSavedCanvas();
+  }, [edges, markBaseline, nodes, onEdgesChange, onNodesChange, projectId]);
 
   useKeyboardShortcuts({ reactFlow, onUndo: undo, onRedo: redo });
 

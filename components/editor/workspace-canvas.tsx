@@ -1,9 +1,9 @@
 import { CanvasRoom } from "@/components/editor/canvas-room";
 
 interface WorkspaceCanvasProps {
-  roomId: string;
+  projectId: string;
 }
 
-export function WorkspaceCanvas({ roomId }: WorkspaceCanvasProps) {
-  return <CanvasRoom key={roomId} roomId={roomId} />;
+export function WorkspaceCanvas({ projectId }: WorkspaceCanvasProps) {
+  return <CanvasRoom key={projectId} projectId={projectId} />;
 }
