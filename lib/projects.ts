@@ -2,6 +2,7 @@ import type { Project } from "@/app/generated/prisma/client";
 import { Prisma } from "@/app/generated/prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import type { ProjectRole } from "@/types/project";
 
 export interface ProjectMutationFailure {
   ok: false;
@@ -62,6 +63,34 @@ export function findAccessibleProject(
   });
 }
 
+/** Distinguishes a missing project (`404`) from an inaccessible one (`403`). */
+export async function projectExists(projectId: string): Promise<boolean> {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { id: true },
+  });
+
+  return project !== null;
+}
+
+/**
+ * Resolves how the viewer relates to a project, or `null` when the viewer has
+ * no access. Collaborator routes use it to allow read-only listing.
+ */
+export async function findProjectRole(
+  projectId: string,
+  userId: string,
+  emails: string[]
+): Promise<ProjectRole | null> {
+  const project = await findAccessibleProject(projectId, userId, emails);
+
+  if (!project) {
+    return null;
+  }
+
+  return project.ownerId === userId ? "owner" : "collaborator";
+}
+
 export async function createOwnedProject(
   ownerId: string,
   name: string,
@@ -90,7 +119,7 @@ export async function renameOwnedProject(
   ownerId: string,
   name: string
 ): Promise<ProjectMutationResult> {
-  const failure = await findOwnershipFailure(projectId, ownerId);
+  const failure = await findProjectWriteFailure(projectId, ownerId);
 
   if (failure) {
     return failure;
@@ -112,7 +141,7 @@ export async function deleteOwnedProject(
   projectId: string,
   ownerId: string
 ): Promise<ProjectMutationResult> {
-  const failure = await findOwnershipFailure(projectId, ownerId);
+  const failure = await findProjectWriteFailure(projectId, ownerId);
 
   if (failure) {
     return failure;
@@ -127,7 +156,11 @@ export async function deleteOwnedProject(
   }
 }
 
-async function findOwnershipFailure(
+/**
+ * Verifies that the user owns the project before a write. Returns `null` when
+ * the write may proceed.
+ */
+export async function findProjectWriteFailure(
   projectId: string,
   ownerId: string
 ): Promise<ProjectMutationFailure | null> {
